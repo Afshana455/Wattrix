@@ -1,209 +1,127 @@
-// Appliance Data and Configuration
+// Appliance Data Configuration
 const APPLIANCES_DATA = {
-    'washing-machine': {
-        name: 'Washing Machine',
-        powerPerMinute: 2.5, // kW per minute
-        icon: 'washing-machine-icon',
-        status: false,
-        totalTime: 0, // in minutes
-        category: 'heavy'
-    },
-    'ac': {
+    ac: {
         name: 'Air Conditioner',
-        powerPerMinute: 1.8,
         icon: 'ac-icon',
+        category: 'heavy',
+        powerPerMinute: 50, // 50W per minute = 3000W/hour
+        baseConsumption: 3000, // watts when running
         status: false,
-        totalTime: 0,
-        category: 'heavy'
+        totalTime: 0, // total minutes running
+        totalKW: 0, // total kilowatts consumed
+        startTime: null,
+        lastUpdate: null
     },
-    'fridge': {
+    fridge: {
         name: 'Refrigerator',
-        powerPerMinute: 0.25,
         icon: 'fridge-icon',
+        category: 'essential',
+        powerPerMinute: 3, // 3W per minute = 180W/hour
+        baseConsumption: 180,
         status: false,
         totalTime: 0,
-        category: 'continuous'
+        totalKW: 0,
+        startTime: null,
+        lastUpdate: null
     },
-    'geyser': {
+    geyser: {
         name: 'Water Heater',
-        powerPerMinute: 2.0,
         icon: 'geyser-icon',
+        category: 'heavy',
+        powerPerMinute: 40, // 40W per minute = 2400W/hour
+        baseConsumption: 2400,
         status: false,
         totalTime: 0,
-        category: 'medium'
+        totalKW: 0,
+        startTime: null,
+        lastUpdate: null
     },
-    'mixer': {
-        name: 'Mixer',
-        powerPerMinute: 0.75,
+    mixer: {
+        name: 'Mixer Grinder',
         icon: 'mixer-icon',
+        category: 'medium',
+        powerPerMinute: 8, // 8W per minute = 480W/hour
+        baseConsumption: 480,
         status: false,
         totalTime: 0,
-        category: 'light'
+        totalKW: 0,
+        startTime: null,
+        lastUpdate: null
     },
-    'grinder': {
-        name: 'Grinder',
-        powerPerMinute: 0.6,
+    grinder: {
+        name: 'Coffee Grinder',
         icon: 'grinder-icon',
+        category: 'light',
+        powerPerMinute: 5, // 5W per minute = 300W/hour
+        baseConsumption: 300,
         status: false,
         totalTime: 0,
-        category: 'light'
+        totalKW: 0,
+        startTime: null,
+        lastUpdate: null
+    },
+    washingMachine: {
+        name: 'Washing Machine',
+        icon: 'washing-icon',
+        category: 'heavy',
+        powerPerMinute: 35, // 35W per minute = 2100W/hour
+        baseConsumption: 2100,
+        status: false,
+        totalTime: 0,
+        totalKW: 0,
+        startTime: null,
+        lastUpdate: null
     }
 };
 
-// Power rate configuration (₹ per kWh)
-const POWER_RATE = 3.5;
-
-// Usage patterns for AI analytics
-const USAGE_PATTERNS = {
-    'washing-machine': {
-        optimalTime: 'morning',
-        avgUsageTime: 45, // minutes per cycle
-        recommendation: 'Use during off-peak hours (6 AM - 9 AM) for cost savings'
-    },
-    'ac': {
-        optimalTime: 'night',
-        avgUsageTime: 480, // 8 hours
-        recommendation: 'Set temperature to 24°C for optimal energy efficiency'
-    },
-    'fridge': {
-        optimalTime: 'continuous',
-        avgUsageTime: 1440, // 24 hours
-        recommendation: 'Keep temperature at 3-4°C for best efficiency'
-    },
-    'geyser': {
-        optimalTime: 'morning-evening',
-        avgUsageTime: 30,
-        recommendation: 'Use timer switch to heat water only when needed'
-    },
-    'mixer': {
-        optimalTime: 'any',
-        avgUsageTime: 10,
-        recommendation: 'Use for short bursts to minimize power consumption'
-    },
-    'grinder': {
-        optimalTime: 'any',
-        avgUsageTime: 5,
-        recommendation: 'Pre-soak ingredients to reduce grinding time'
-    }
-};
-
-// Efficiency tips and insights
-const AI_INSIGHTS = [
-    {
-        type: 'cost-saving',
-        title: 'Peak Hour Alert',
-        message: 'Your AC usage during peak hours (6 PM - 10 PM) is increasing costs by 15%',
-        priority: 'high'
-    },
-    {
-        type: 'efficiency',
-        title: 'Refrigerator Optimization',
-        message: 'Your fridge is consuming 12% more power than average. Check door seals.',
-        priority: 'medium'
-    },
-    {
-        type: 'usage-pattern',
-        title: 'Morning Usage Spike',
-        message: 'High power consumption detected between 7-9 AM due to multiple appliances',
-        priority: 'low'
-    },
-    {
-        type: 'maintenance',
-        title: 'AC Filter Alert',
-        message: 'AC efficiency can improve by 20% with regular filter cleaning',
-        priority: 'medium'
-    }
-];
-
-// Monthly recommendations
-const AI_RECOMMENDATIONS = [
-    {
-        category: 'timing',
-        title: 'Optimal Usage Schedule',
-        description: 'Run washing machine during 6-9 AM for 20% cost reduction',
-        savings: '₹180/month'
-    },
-    {
-        category: 'settings',
-        title: 'Temperature Adjustment',
-        description: 'Set AC to 25°C instead of 22°C to save energy',
-        savings: '₹250/month'
-    },
-    {
-        category: 'usage',
-        title: 'Load Optimization',
-        description: 'Run washing machine with full loads to maximize efficiency',
-        savings: '₹120/month'
-    },
-    {
-        category: 'upgrade',
-        title: 'Energy Star Rating',
-        description: 'Consider upgrading to 5-star rated appliances for long-term savings',
-        savings: '₹400/month'
-    }
-];
-
-// Chart data for trends (sample data for demonstration)
-const CHART_DATA = {
-    hourlyUsage: [
-        { time: '00:00', power: 0.8 },
-        { time: '01:00', power: 0.6 },
-        { time: '02:00', power: 0.5 },
-        { time: '03:00', power: 0.5 },
-        { time: '04:00', power: 0.5 },
-        { time: '05:00', power: 0.6 },
-        { time: '06:00', power: 1.2 },
-        { time: '07:00', power: 2.8 },
-        { time: '08:00', power: 3.5 },
-        { time: '09:00', power: 2.1 },
-        { time: '10:00', power: 1.8 },
-        { time: '11:00', power: 2.2 },
-        { time: '12:00', power: 2.8 },
-        { time: '13:00', power: 3.2 },
-        { time: '14:00', power: 3.8 },
-        { time: '15:00', power: 4.2 },
-        { time: '16:00', power: 3.9 },
-        { time: '17:00', power: 4.5 },
-        { time: '18:00', power: 5.2 },
-        { time: '19:00', power: 4.8 },
-        { time: '20:00', power: 4.1 },
-        { time: '21:00', power: 3.5 },
-        { time: '22:00', power: 2.8 },
-        { time: '23:00', power: 1.5 }
-    ],
-    dailyCost: [
-        { day: 'Mon', cost: 85 },
-        { day: 'Tue', cost: 92 },
-        { day: 'Wed', cost: 78 },
-        { day: 'Thu', cost: 88 },
-        { day: 'Fri', cost: 95 },
-        { day: 'Sat', cost: 110 },
-        { day: 'Sun', cost: 102 }
-    ],
-    monthlyTrend: [
-        { month: 'Jan', usage: 340, cost: 1190 },
-        { month: 'Feb', usage: 320, cost: 1120 },
-        { month: 'Mar', usage: 380, cost: 1330 },
-        { month: 'Apr', usage: 420, cost: 1470 },
-        { month: 'May', usage: 480, cost: 1680 },
-        { month: 'Jun', usage: 520, cost: 1820 },
-        { month: 'Jul', usage: 510, cost: 1785 },
-        { month: 'Aug', usage: 495, cost: 1733 },
-        { month: 'Sep', usage: 460, cost: 1610 },
-        { month: 'Oct', usage: 410, cost: 1435 },
-        { month: 'Nov', usage: 370, cost: 1295 },
-        { month: 'Dec', usage: 350, cost: 1225 }
+// Government Electricity Tariff Structure (Tamil Nadu)
+const ELECTRICITY_TARIFF = {
+    slabs: [
+        { min: 0, max: 100, rate: 0 }, // Free up to 100 units
+        { min: 101, max: 200, rate: 2.25 }, // ₹2.25 per unit
+        { min: 201, max: 400, rate: 4.5 }, // ₹4.5 per unit
+        { min: 401, max: 500, rate: 6.0 }, // ₹6 per unit
+        { min: 501, max: 600, rate: 6.0 }, // ₹6 per unit
+        { min: 601, max: 800, rate: 9.0 }, // ₹9 per unit
+        { min: 801, max: Infinity, rate: 11.0 } // ₹11 per unit
     ]
 };
 
-// Export data for use in other modules
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = {
-        APPLIANCES_DATA,
-        POWER_RATE,
-        USAGE_PATTERNS,
-        AI_INSIGHTS,
-        AI_RECOMMENDATIONS,
-        CHART_DATA
-    };
+// Calculate bill based on government tariff
+function calculateGovernmentBill(totalUnits) {
+    let totalBill = 0;
+    let remainingUnits = totalUnits;
+    
+    for (const slab of ELECTRICITY_TARIFF.slabs) {
+        if (remainingUnits <= 0) break;
+        
+        const slabUnits = Math.min(remainingUnits, slab.max - slab.min + 1);
+        const slabCost = slabUnits * slab.rate;
+        
+        totalBill += slabCost;
+        remainingUnits -= slabUnits;
+        
+        if (slab.max === Infinity) break;
+    }
+    
+    return totalBill;
+}
+
+// Power rate for simple calculations (fallback)
+const POWER_RATE = 3.5;
+
+// Simulation settings
+const SIMULATION_CONFIG = {
+    updateInterval: 120000, // 2 minutes in milliseconds
+    powerUpdateRate: 2, // Update every 2 minutes
+    displayUpdateRate: 1000 // Update display every 1 second
+};
+
+// Export for use in other modules
+if (typeof window !== 'undefined') {
+    window.APPLIANCES_DATA = APPLIANCES_DATA;
+    window.ELECTRICITY_TARIFF = ELECTRICITY_TARIFF;
+    window.calculateGovernmentBill = calculateGovernmentBill;
+    window.POWER_RATE = POWER_RATE;
+    window.SIMULATION_CONFIG = SIMULATION_CONFIG;
 }

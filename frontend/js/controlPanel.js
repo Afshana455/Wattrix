@@ -1,10 +1,12 @@
-// Control Panel Management
+// Control Panel Management with Real-time Simulation
 class ControlPanelManager {
     constructor() {
         this.isOpen = false;
         this.dragOffset = { x: 0, y: 0 };
         this.isDragging = false;
         this.animationTimers = new Map();
+        this.simulationTimers = new Map();
+        this.displayUpdateTimer = null;
         
         this.init();
     }
@@ -13,6 +15,7 @@ class ControlPanelManager {
         this.setupPanelInteractions();
         this.createKeyboardShortcuts();
         this.setupDragFunctionality();
+        this.startDisplayUpdates();
     }
     
     setupPanelInteractions() {
@@ -20,19 +23,16 @@ class ControlPanelManager {
         const panel = overlay?.querySelector('.control-panel');
         
         if (overlay && panel) {
-            // Enhanced overlay click handling
             overlay.addEventListener('click', (e) => {
                 if (e.target === overlay && !this.isDragging) {
                     this.closePanel();
                 }
             });
             
-            // Prevent panel clicks from closing overlay
             panel.addEventListener('click', (e) => {
                 e.stopPropagation();
             });
             
-            // Add escape key handling
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape' && this.isOpen) {
                     this.closePanel();
@@ -92,49 +92,8 @@ class ControlPanelManager {
             document.removeEventListener('mousemove', onMouseMove);
             document.removeEventListener('mouseup', onMouseUp);
             
-            // Add snap-to-edge functionality
             this.snapToEdge(panel);
         };
-        
-        // Touch events for mobile
-        header.addEventListener('touchstart', (e) => {
-            if (e.target.classList.contains('close-btn')) return;
-            
-            const touch = e.touches[0];
-            this.isDragging = true;
-            startX = touch.clientX;
-            startY = touch.clientY;
-            
-            const rect = panel.getBoundingClientRect();
-            startPanelX = rect.left;
-            startPanelY = rect.top;
-            
-            panel.style.position = 'fixed';
-            panel.style.left = startPanelX + 'px';
-            panel.style.top = startPanelY + 'px';
-            panel.style.transform = 'none';
-        });
-        
-        header.addEventListener('touchmove', (e) => {
-            if (!this.isDragging) return;
-            
-            const touch = e.touches[0];
-            const deltaX = touch.clientX - startX;
-            const deltaY = touch.clientY - startY;
-            
-            const newX = Math.max(0, Math.min(window.innerWidth - panel.offsetWidth, startPanelX + deltaX));
-            const newY = Math.max(0, Math.min(window.innerHeight - panel.offsetHeight, startPanelY + deltaY));
-            
-            panel.style.left = newX + 'px';
-            panel.style.top = newY + 'px';
-            
-            e.preventDefault();
-        });
-        
-        header.addEventListener('touchend', () => {
-            this.isDragging = false;
-            this.snapToEdge(panel);
-        });
     }
     
     snapToEdge(panel) {
@@ -143,13 +102,11 @@ class ControlPanelManager {
         const snapThreshold = 50;
         
         if (centerX < window.innerWidth / 2) {
-            // Snap to left
             if (rect.left < snapThreshold) {
                 panel.style.left = '20px';
                 panel.style.animation = 'snapLeft 0.3s ease-out';
             }
         } else {
-            // Snap to right
             if (rect.right > window.innerWidth - snapThreshold) {
                 panel.style.left = (window.innerWidth - rect.width - 20) + 'px';
                 panel.style.animation = 'snapRight 0.3s ease-out';
@@ -159,13 +116,11 @@ class ControlPanelManager {
     
     createKeyboardShortcuts() {
         document.addEventListener('keydown', (e) => {
-            // Ctrl/Cmd + Shift + C to toggle control panel
             if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'KeyC') {
                 e.preventDefault();
                 this.togglePanel();
             }
             
-            // Number keys 1-6 to toggle appliances when panel is open
             if (this.isOpen && e.code.startsWith('Digit')) {
                 const number = parseInt(e.code.replace('Digit', ''));
                 if (number >= 1 && number <= 6) {
@@ -191,12 +146,10 @@ class ControlPanelManager {
         this.isOpen = true;
         document.body.style.overflow = 'hidden';
         
-        // Add panel opening animation
         const panel = overlay.querySelector('.control-panel');
         if (panel) {
             panel.style.animation = 'panelSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)';
             
-            // Animate switches with stagger effect
             const switches = panel.querySelectorAll('.appliance-control');
             switches.forEach((switchEl, index) => {
                 setTimeout(() => {
@@ -205,7 +158,11 @@ class ControlPanelManager {
             });
         }
         
-        // Focus management for accessibility
+        // Create appliance controls if not exist
+        this.createApplianceControls();
+        this.createPowerUsageIndicator();
+        this.addBulkControls();
+        
         const firstSwitch = panel.querySelector('input[type="checkbox"]');
         if (firstSwitch) {
             setTimeout(() => firstSwitch.focus(), 400);
@@ -225,7 +182,6 @@ class ControlPanelManager {
                 this.isOpen = false;
                 document.body.style.overflow = 'auto';
                 
-                // Reset panel position
                 panel.style.position = '';
                 panel.style.left = '';
                 panel.style.top = '';
@@ -242,34 +198,187 @@ class ControlPanelManager {
         }
     }
     
+    // NEW: Create appliance controls with simulation
+    createApplianceControls() {
+        const applianceControls = document.getElementById('applianceControls');
+        if (!applianceControls || !window.APPLIANCES_DATA) return;
+        
+        applianceControls.innerHTML = '';
+        
+        Object.keys(window.APPLIANCES_DATA).forEach((key, index) => {
+            const appliance = window.APPLIANCES_DATA[key];
+            const control = document.createElement('div');
+            control.className = 'appliance-control animate-slide-up';
+            control.setAttribute('data-appliance', key);
+            
+            control.innerHTML = `
+                <div class="control-info">
+                    <div class="control-name">${appliance.name}</div>
+                    <div class="control-power">${appliance.baseConsumption}W</div>
+                    <div class="control-timer" id="timer-${key}">00:00:00</div>
+                    <div class="control-kwh" id="kwh-${key}">0.00 kWh</div>
+                </div>
+                <div class="control-switch">
+                    <input type="checkbox" id="switch-${key}" ${appliance.status ? 'checked' : ''}>
+                    <span class="control-switch-slider"></span>
+                </div>
+            `;
+            
+            const checkbox = control.querySelector(`#switch-${key}`);
+            checkbox.addEventListener('change', (e) => {
+                this.toggleAppliance(key, e.target.checked);
+                this.createSwitchFeedback(e.target);
+            });
+            
+            applianceControls.appendChild(control);
+        });
+    }
+    
+    // NEW: Toggle appliance with simulation logic
+    toggleAppliance(applianceKey, isOn) {
+        if (!window.APPLIANCES_DATA[applianceKey]) return;
+        
+        const appliance = window.APPLIANCES_DATA[applianceKey];
+        appliance.status = isOn;
+        
+        if (isOn) {
+            // Start the appliance
+            appliance.startTime = Date.now();
+            appliance.lastUpdate = Date.now();
+            this.startApplianceSimulation(applianceKey);
+        } else {
+            // Stop the appliance
+            if (appliance.startTime) {
+                const runTime = (Date.now() - appliance.startTime) / (1000 * 60); // minutes
+                appliance.totalTime += runTime;
+            }
+            appliance.startTime = null;
+            appliance.lastUpdate = null;
+            this.stopApplianceSimulation(applianceKey);
+        }
+        
+        // Update displays
+        this.updateApplianceDisplay(applianceKey);
+        this.updatePowerIndicator();
+        
+        // Update main app if available
+        if (window.wattrixApp) {
+            window.wattrixApp.appliances[applianceKey] = appliance;
+            window.wattrixApp.updateDashboard();
+            window.wattrixApp.renderPowerConsumption();
+            window.wattrixApp.renderApplianceStatus();
+            window.wattrixApp.renderApplianceBill();
+            window.wattrixApp.renderAIAnalytics();
+        }
+    }
+    
+    // NEW: Start power consumption simulation for an appliance
+    startApplianceSimulation(applianceKey) {
+        if (!window.SIMULATION_CONFIG) return;
+        
+        const timer = setInterval(() => {
+            const appliance = window.APPLIANCES_DATA[applianceKey];
+            if (!appliance || !appliance.status) {
+                clearInterval(timer);
+                this.simulationTimers.delete(applianceKey);
+                return;
+            }
+            
+            // Add power consumption every 2 minutes
+            const minutesSinceLastUpdate = (Date.now() - appliance.lastUpdate) / (1000 * 60);
+            if (minutesSinceLastUpdate >= 2) {
+                appliance.totalKW += (appliance.powerPerMinute * 2) / 1000; // Convert to kWh
+                appliance.lastUpdate = Date.now();
+                
+                // Update displays
+                this.updateApplianceDisplay(applianceKey);
+                this.updatePowerIndicator();
+                
+                // Update main app
+                if (window.wattrixApp) {
+                    window.wattrixApp.appliances[applianceKey] = appliance;
+                    window.wattrixApp.updateDashboard();
+                }
+                
+                console.log(`${appliance.name}: +${appliance.powerPerMinute * 2}W, Total: ${appliance.totalKW.toFixed(3)} kWh`);
+            }
+        }, window.SIMULATION_CONFIG.updateInterval);
+        
+        this.simulationTimers.set(applianceKey, timer);
+    }
+    
+    // NEW: Stop power consumption simulation for an appliance
+    stopApplianceSimulation(applianceKey) {
+        const timer = this.simulationTimers.get(applianceKey);
+        if (timer) {
+            clearInterval(timer);
+            this.simulationTimers.delete(applianceKey);
+        }
+    }
+    
+    // NEW: Update appliance display with current stats
+    updateApplianceDisplay(applianceKey) {
+        const appliance = window.APPLIANCES_DATA[applianceKey];
+        const timerEl = document.getElementById(`timer-${applianceKey}`);
+        const kwhEl = document.getElementById(`kwh-${applianceKey}`);
+        
+        if (appliance.status && appliance.startTime) {
+            const runTime = (Date.now() - appliance.startTime) / 1000; // seconds
+            const hours = Math.floor(runTime / 3600);
+            const minutes = Math.floor((runTime % 3600) / 60);
+            const seconds = Math.floor(runTime % 60);
+            
+            if (timerEl) {
+                timerEl.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                timerEl.style.color = 'var(--green)';
+            }
+        } else {
+            if (timerEl) {
+                timerEl.textContent = '00:00:00';
+                timerEl.style.color = 'var(--text-light)';
+            }
+        }
+        
+        if (kwhEl) {
+            kwhEl.textContent = `${appliance.totalKW.toFixed(3)} kWh`;
+        }
+    }
+    
+    // NEW: Start display updates every second
+    startDisplayUpdates() {
+        this.displayUpdateTimer = setInterval(() => {
+            if (this.isOpen) {
+                Object.keys(window.APPLIANCES_DATA || {}).forEach(key => {
+                    if (window.APPLIANCES_DATA[key].status) {
+                        this.updateApplianceDisplay(key);
+                    }
+                });
+                this.updatePowerIndicator();
+            }
+        }, 1000);
+    }
+    
     createSwitchFeedback(switchElement) {
         const switchContainer = switchElement.closest('.control-switch');
         if (!switchContainer) return;
         
-        // Visual feedback
         switchContainer.style.animation = 'switchPulse 0.3s ease-out';
-        
-        // Audio feedback (if supported)
         this.playClickSound(switchElement.checked);
         
-        // Haptic feedback (if supported)
         if (navigator.vibrate) {
             navigator.vibrate(switchElement.checked ? [50, 30, 50] : [30]);
         }
         
-        // Clear animation after completion
         setTimeout(() => {
             switchContainer.style.animation = '';
         }, 300);
     }
     
     playClickSound(isOn) {
-        // Create audio context for click sounds
         if (!this.audioContext) {
             try {
                 this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
             } catch (e) {
-                // Audio not supported
                 return;
             }
         }
@@ -316,29 +425,42 @@ class ControlPanelManager {
                     <span>0W</span>
                     <span>5000W</span>
                 </div>
+                <div class="usage-details">
+                    <span>Total kWh: <span id="total-kwh">0.000</span></span>
+                    <span>Estimated Bill: ₹<span id="estimated-bill">0</span></span>
+                </div>
             `;
             
             panelContent.insertBefore(indicator, panelContent.firstChild);
         }
         
-        // Update indicator
         this.updatePowerIndicator();
     }
     
     updatePowerIndicator() {
-        if (!window.wattrixApp) return;
+        if (!window.APPLIANCES_DATA) return;
         
-        const totalPower = window.wattrixApp.calculateTotalPower();
-        const maxPower = 5000; // 5kW max
+        let totalPower = 0;
+        let totalKWh = 0;
+        
+        Object.values(window.APPLIANCES_DATA).forEach(appliance => {
+            if (appliance.status) {
+                totalPower += appliance.baseConsumption;
+            }
+            totalKWh += appliance.totalKW;
+        });
+        
+        const maxPower = 5000;
         const percentage = Math.min((totalPower / maxPower) * 100, 100);
         
         const totalElement = document.getElementById('usage-total');
         const fillElement = document.getElementById('usage-fill');
+        const totalKWhElement = document.getElementById('total-kwh');
+        const estimatedBillElement = document.getElementById('estimated-bill');
         
         if (totalElement) {
             totalElement.textContent = `${totalPower.toFixed(0)}W`;
             
-            // Color coding based on usage
             if (totalPower > 3000) {
                 totalElement.style.color = 'var(--red)';
             } else if (totalPower > 1500) {
@@ -352,6 +474,15 @@ class ControlPanelManager {
             fillElement.style.width = `${percentage}%`;
             fillElement.style.backgroundColor = this.getPowerColor(percentage);
             fillElement.style.transition = 'all 0.5s ease-out';
+        }
+        
+        if (totalKWhElement) {
+            totalKWhElement.textContent = totalKWh.toFixed(3);
+        }
+        
+        if (estimatedBillElement && window.calculateGovernmentBill) {
+            const estimatedBill = window.calculateGovernmentBill(totalKWh);
+            estimatedBillElement.textContent = estimatedBill.toFixed(0);
         }
     }
     
@@ -376,21 +507,14 @@ class ControlPanelManager {
                     <h4>Quick Actions</h4>
                 </div>
                 <div class="bulk-buttons">
-                    <button class="bulk-btn" id="turn-all-on">
-                        <span>Turn All On</span>
-                    </button>
-                    <button class="bulk-btn" id="turn-all-off">
-                        <span>Turn All Off</span>
-                    </button>
-                    <button class="bulk-btn" id="energy-saver">
-                        <span>Energy Saver</span>
-                    </button>
+                    <button class="bulk-btn" id="turn-all-on">Turn All On</button>
+                    <button class="bulk-btn" id="turn-all-off">Turn All Off</button>
+                    <button class="bulk-btn" id="energy-saver">Energy Saver</button>
+                    <button class="bulk-btn" id="reset-data">Reset Data</button>
                 </div>
             `;
             
             panelContent.appendChild(bulkControls);
-            
-            // Add event listeners
             this.setupBulkControlListeners();
         }
     }
@@ -399,6 +523,7 @@ class ControlPanelManager {
         const turnAllOnBtn = document.getElementById('turn-all-on');
         const turnAllOffBtn = document.getElementById('turn-all-off');
         const energySaverBtn = document.getElementById('energy-saver');
+        const resetDataBtn = document.getElementById('reset-data');
         
         if (turnAllOnBtn) {
             turnAllOnBtn.addEventListener('click', () => {
@@ -420,42 +545,59 @@ class ControlPanelManager {
                 this.showBulkAction('Energy Saver mode activated');
             });
         }
+        
+        if (resetDataBtn) {
+            resetDataBtn.addEventListener('click', () => {
+                this.resetAllData();
+                this.showBulkAction('All data reset');
+            });
+        }
     }
     
     bulkToggleAppliances(turnOn) {
-        const switches = document.querySelectorAll('.control-switch input[type="checkbox"]');
-        
-        switches.forEach((switchEl, index) => {
+        Object.keys(window.APPLIANCES_DATA || {}).forEach((key, index) => {
             setTimeout(() => {
-                if (switchEl.checked !== turnOn) {
-                    switchEl.click();
-                    this.createSwitchFeedback(switchEl);
+                const checkbox = document.getElementById(`switch-${key}`);
+                if (checkbox && checkbox.checked !== turnOn) {
+                    checkbox.click();
                 }
             }, index * 100);
         });
     }
     
     enableEnergySaverMode() {
-        // Turn off high-power appliances, keep essential ones
-        const switches = document.querySelectorAll('.control-switch input[type="checkbox"]');
-        const applianceKeys = Object.keys(APPLIANCES_DATA);
-        
-        switches.forEach((switchEl, index) => {
-            const applianceKey = applianceKeys[index];
-            const appliance = APPLIANCES_DATA[applianceKey];
-            
+        Object.keys(window.APPLIANCES_DATA || {}).forEach((key, index) => {
+            const appliance = window.APPLIANCES_DATA[key];
             setTimeout(() => {
-                // Turn off high-power appliances
-                if (appliance && appliance.category === 'heavy' && switchEl.checked) {
-                    switchEl.click();
-                    this.createSwitchFeedback(switchEl);
+                const checkbox = document.getElementById(`switch-${key}`);
+                if (appliance.category === 'heavy' && checkbox && checkbox.checked) {
+                    checkbox.click();
                 }
             }, index * 100);
         });
     }
     
+    // NEW: Reset all consumption data
+    resetAllData() {
+        Object.keys(window.APPLIANCES_DATA || {}).forEach(key => {
+            const appliance = window.APPLIANCES_DATA[key];
+            appliance.totalTime = 0;
+            appliance.totalKW = 0;
+            appliance.startTime = appliance.status ? Date.now() : null;
+            appliance.lastUpdate = appliance.status ? Date.now() : null;
+            
+            this.updateApplianceDisplay(key);
+        });
+        
+        this.updatePowerIndicator();
+        
+        if (window.wattrixApp) {
+            window.wattrixApp.appliances = { ...window.APPLIANCES_DATA };
+            window.wattrixApp.updateDashboard();
+        }
+    }
+    
     showBulkAction(message) {
-        // Create temporary notification within the panel
         const panelHeader = document.querySelector('.panel-header');
         if (!panelHeader) return;
         
@@ -486,49 +628,60 @@ class ControlPanelManager {
         }, 2000);
     }
     
-    startAutoUpdate() {
-        this.updateInterval = setInterval(() => {
-            if (this.isOpen) {
-                this.updatePowerIndicator();
-                this.updateApplianceStatus();
-            }
-        }, 2000);
-    }
-    
-    updateApplianceStatus() {
-        if (!window.wattrixApp) return;
-        
-        const switches = document.querySelectorAll('.control-switch input[type="checkbox"]');
-        const applianceKeys = Object.keys(window.wattrixApp.appliances);
-        
-        switches.forEach((switchEl, index) => {
-            const applianceKey = applianceKeys[index];
-            const appliance = window.wattrixApp.appliances[applianceKey];
-            
-            if (appliance && switchEl.checked !== appliance.status) {
-                switchEl.checked = appliance.status;
-            }
-        });
-    }
-    
     destroy() {
-        if (this.updateInterval) {
-            clearInterval(this.updateInterval);
+        // Clear all simulation timers
+        this.simulationTimers.forEach(timer => clearInterval(timer));
+        this.simulationTimers.clear();
+        
+        // Clear display update timer
+        if (this.displayUpdateTimer) {
+            clearInterval(this.displayUpdateTimer);
         }
+        
+        // Clear other timers
+        this.animationTimers.forEach(timer => clearTimeout(timer));
+        this.animationTimers.clear();
         
         if (this.audioContext) {
             this.audioContext.close();
         }
-        
-        // Clear all animation timers
-        this.animationTimers.forEach(timer => clearTimeout(timer));
-        this.animationTimers.clear();
     }
 }
 
-// Add CSS for control panel enhancements
-const controlPanelStyles = document.createElement('style');
-controlPanelStyles.textContent = `
+// Add enhanced CSS for control panel
+const enhancedControlPanelStyles = document.createElement('style');
+enhancedControlPanelStyles.textContent = `
+    .control-info {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+    
+    .control-timer {
+        font-family: 'Courier New', monospace;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-light);
+    }
+    
+    .control-kwh {
+        font-size: 0.8rem;
+        color: var(--rich-blue);
+        font-weight: 600;
+    }
+    
+    .usage-details {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 0.5rem;
+        font-size: 0.8rem;
+        color: var(--text-light);
+    }
+    
+    .usage-details span {
+        font-weight: 600;
+    }
+    
     @keyframes panelSlideOut {
         from {
             opacity: 1;
@@ -544,14 +697,6 @@ controlPanelStyles.textContent = `
         0% { transform: scale(1); }
         50% { transform: scale(1.05); }
         100% { transform: scale(1); }
-    }
-    
-    @keyframes snapLeft {
-        to { transform: translateX(0); }
-    }
-    
-    @keyframes snapRight {
-        to { transform: translateX(0); }
     }
     
     @keyframes notificationSlide {
@@ -572,99 +717,8 @@ controlPanelStyles.textContent = `
             transform: translateX(-50%) translateY(-10px);
         }
     }
-    
-    .power-usage-indicator {
-        background: var(--beige);
-        padding: 1rem;
-        border-radius: 8px;
-        margin-bottom: 1rem;
-    }
-    
-    .usage-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 0.5rem;
-    }
-    
-    .usage-header h4 {
-        margin: 0;
-        font-size: 1rem;
-        color: var(--rich-blue);
-    }
-    
-    .usage-total {
-        font-weight: 700;
-        font-size: 1.1rem;
-    }
-    
-    .usage-bar {
-        height: 8px;
-        background: rgba(127, 140, 141, 0.2);
-        border-radius: 4px;
-        overflow: hidden;
-        margin-bottom: 0.5rem;
-    }
-    
-    .usage-fill {
-        height: 100%;
-        background: var(--green);
-        transition: width 0.5s ease-out;
-    }
-    
-    .usage-labels {
-        display: flex;
-        justify-content: space-between;
-        font-size: 0.8rem;
-        color: var(--text-light);
-    }
-    
-    .bulk-controls {
-        border-top: 1px solid var(--dark-beige);
-        padding-top: 1rem;
-        margin-top: 1rem;
-    }
-    
-    .bulk-controls-header h4 {
-        margin: 0 0 1rem 0;
-        font-size: 1rem;
-        color: var(--rich-blue);
-    }
-    
-    .bulk-buttons {
-        display: flex;
-        gap: 0.5rem;
-        flex-wrap: wrap;
-    }
-    
-    .bulk-btn {
-        flex: 1;
-        min-width: 120px;
-        padding: 0.75rem;
-        background: linear-gradient(45deg, var(--light-blue), var(--accent-blue));
-        color: var(--white);
-        border: none;
-        border-radius: 6px;
-        cursor: pointer;
-        font-size: 0.8rem;
-        font-weight: 600;
-        transition: var(--transition);
-    }
-    
-    .bulk-btn:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(74, 144, 184, 0.4);
-    }
-    
-    .bulk-btn:active {
-        transform: translateY(0);
-    }
-    
-    .panel-notification {
-        animation-fill-mode: forwards;
-    }
 `;
-document.head.appendChild(controlPanelStyles);
+document.head.appendChild(enhancedControlPanelStyles);
 
 // Initialize control panel manager
 let controlPanelManager;
@@ -672,18 +726,13 @@ let controlPanelManager;
 document.addEventListener('DOMContentLoaded', () => {
     controlPanelManager = new ControlPanelManager();
     
-    // Setup control panel button
     const controlPanelBtn = document.getElementById('controlPanelBtn');
     if (controlPanelBtn) {
         controlPanelBtn.addEventListener('click', () => {
             controlPanelManager.openPanel();
-            controlPanelManager.createPowerUsageIndicator();
-            controlPanelManager.addBulkControls();
-            controlPanelManager.startAutoUpdate();
         });
     }
     
-    // Setup close button
     const closePanelBtn = document.getElementById('closePanelBtn');
     if (closePanelBtn) {
         closePanelBtn.addEventListener('click', () => {
