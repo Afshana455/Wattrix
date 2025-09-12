@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wattrix - Smart Power Monitoring</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/icons.css">
+    <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+    <!-- Welcome Screen -->
+    <div id="welcomeScreen" class="welcome-screen">
+        <div class="welcome-content">
+            <div class="logo-container">
+                <div class="logo-icon"></div>
+                <h1 class="app-title">Wattrix</h1>
+                <p class="app-subtitle">Smart Power Consumption Monitoring</p>
+            </div>
+            <button id="enterBtn" class="enter-btn">
+                <span class="btn-text">Enter Dashboard</span>
+                <div class="btn-arrow"></div>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div id="mainApp" class="main-app hidden">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-left">
+                <div class="logo-small"></div>
+                <span class="header-title">Wattrix Pro</span>
+                <span class="header-subtitle">IoT Power Monitor</span>
+            </div>
+            <div class="header-right">
+                <button id="controlPanelBtn" class="control-panel-btn">
+                    <div class="control-icon"></div>
+                    <span>Control Panel</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <div class="app-container">
+            <!-- Sidebar Navigation -->
+            <nav class="sidebar">
+                <div class="nav-item active" data-page="dashboard">
+                    <div class="nav-icon dashboard-icon"></div>
+                    <span>Dashboard</span>
+                </div>
+                <div class="nav-item" data-page="power-consumption">
+                    <div class="nav-icon monitor-icon"></div>
+                    <span>Power Consumption</span>
+                </div>
+                <div class="nav-item" data-page="appliance-status">
+                    <div class="nav-icon status-icon"></div>
+                    <span>Appliance Status</span>
+                </div>
+                <div class="nav-item" data-page="appliance-bill">
+                    <div class="nav-icon bill-icon"></div>
+                    <span>Appliance Bill</span>
+                </div>
+                <div class="nav-item" data-page="graphical-reports">
+                    <div class="nav-icon chart-icon"></div>
+                    <span>Graphical Reports</span>
+                </div>
+                <div class="nav-item" data-page="ai-analytics">
+                    <div class="nav-icon ai-icon"></div>
+                    <span>AI Analytics</span>
+                </div>
+                <div class="nav-item" data-page="settings">
+                    <div class="nav-icon settings-icon"></div>
+                    <span>Settings</span>
+                </div>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="main-content">
+                <!-- Dashboard Page -->
+                <div id="dashboard" class="page active">
+                    <div class="page-header">
+                        <h2>Dashboard Overview</h2>
+                        <p>Real-time power monitoring and system status</p>
+                    </div>
+                    <div class="dashboard-stats">
+                        <div class="stat-card">
+                            <div class="stat-icon current-icon"></div>
+                            <div class="stat-info">
+                                <h3 id="currentPower">0</h3>
+                                <p>Current Power (W)</p>
+                                <span class="stat-change positive">↑ +2.5%</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon average-icon"></div>
+                            <div class="stat-info">
+                                <h3 id="averagePower">0</h3>
+                                <p>Average (24h)</p>
+                                <span class="stat-change positive">↑ +1.2%</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon cost-icon"></div>
+                            <div class="stat-info">
+                                <h3 id="dailyCost">₹0</h3>
+                                <p>Today's Cost</p>
+                                <span class="stat-change negative">↓ -0.8%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dashboard-chart">
+                        <h3>Power Consumption Trends (Last 24 Hours)</h3>
+                        <canvas id="powerChart" width="800" height="400"></canvas>
+                    </div>
+                </div>
+
+                <!-- Power Consumption Page -->
+                <div id="power-consumption" class="page">
+                    <div class="page-header">
+                        <h2>Power Consumption</h2>
+                        <p>Real-time appliance power usage monitoring</p>
+                    </div>
+                    <div class="appliance-grid" id="powerGrid">
+                        <!-- Dynamic appliance cards will be inserted here -->
+                    </div>
+                </div>
+
+                <!-- Appliance Status Page -->
+                <div id="appliance-status" class="page">
+                    <div class="page-header">
+                        <h2>Appliance Status</h2>
+                        <p>Current operational status of all connected devices</p>
+                    </div>
+                    <div class="status-grid" id="statusGrid">
+                        <!-- Dynamic status cards will be inserted here -->
+                    </div>
+                </div>
+
+                <!-- Appliance Bill Page -->
+                <div id="appliance-bill" class="page">
+                    <div class="page-header">
+                        <h2>Appliance Bill</h2>
+                        <p>Cost breakdown and billing analysis</p>
+                    </div>
+                    <div class="bill-summary">
+                        <div class="bill-card total-bill">
+                            <h3>Total Monthly Bill</h3>
+                            <div class="bill-amount" id="totalBill">₹0</div>
+                        </div>
+                    </div>
+                    <div class="bill-breakdown" id="billBreakdown">
+                        <!-- Dynamic bill breakdown will be inserted here -->
+                    </div>
+                </div>
+
+                <!-- Graphical Reports Page -->
+                <div id="graphical-reports" class="page">
+                    <div class="page-header">
+                        <h2>Graphical Reports</h2>
+                        <p>Interactive charts and visual analytics</p>
+                    </div>
+                    <div class="chart-controls">
+                        <button class="chart-btn active" data-chart="usage">Usage Chart</button>
+                        <button class="chart-btn" data-chart="cost">Cost Analysis</button>
+                        <button class="chart-btn" data-chart="time">Time Analytics</button>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="reportChart" width="800" height="500"></canvas>
+                    </div>
+                </div>
+
+                <!-- AI Analytics Page -->
+                <div id="ai-analytics" class="page">
+                    <div class="page-header">
+                        <h2>AI Analytics</h2>
+                        <p>Smart insights and optimization recommendations</p>
+                    </div>
+                    <div class="analytics-container">
+                        <div class="insights-panel">
+                            <h3>Smart Insights</h3>
+                            <div id="insightsList" class="insights-list">
+                                <!-- Dynamic insights will be inserted here -->
+                            </div>
+                        </div>
+                        <div class="recommendations-panel">
+                            <h3>Optimization Recommendations</h3>
+                            <div id="recommendationsList" class="recommendations-list">
+                                <!-- Dynamic recommendations will be inserted here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Page -->
+                <div id="settings" class="page">
+                    <div class="page-header">
+                        <h2>Settings</h2>
+                        <p>Configure your Wattrix preferences</p>
+                    </div>
+                    <div class="settings-container">
+                        <div class="settings-section">
+                            <h3>Power Rate Configuration</h3>
+                            <div class="setting-item">
+                                <label>Electricity Rate (₹/kWh)</label>
+                                <input type="number" id="powerRate" value="3.5" step="0.1">
+                            </div>
+                        </div>
+                        <div class="settings-section">
+                            <h3>Notifications</h3>
+                            <div class="setting-item">
+                                <label>High Usage Alerts</label>
+                                <div class="toggle-switch">
+                                    <input type="checkbox" id="highUsageAlert" checked>
+                                    <span class="toggle-slider"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Control Panel Overlay -->
+    <div id="controlPanelOverlay" class="control-panel-overlay hidden">
+        <div class="control-panel">
+            <div class="panel-header">
+                <h3>Smart Plug Control Panel</h3>
+                <button id="closePanelBtn" class="close-btn">×</button>
+            </div>
+            <div class="panel-content">
+                <div class="appliance-controls" id="applianceControls">
+                    <!-- Dynamic appliance controls will be inserted here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="assets/data/appliances.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/controlPanel.js"></script>
+    <script src="js/charts.js"></script>
+</body>
+</html>

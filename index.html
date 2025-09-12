@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wattrix - AI Power Management</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #2ecc71;
+            --warning: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+            --gray: #95a5a6;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: var(--dark);
+            line-height: 1.6;
+        }
+
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            width: 250px;
+            background: var(--primary);
+            color: white;
+            padding: 1.5rem 1rem;
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding: 0 0.5rem;
+        }
+
+        .logo-icon {
+            font-size: 2rem;
+            margin-right: 0.75rem;
+            color: var(--accent);
+        }
+
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            margin: 0.5rem 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .nav-item.active {
+            background: var(--secondary);
+        }
+
+        .nav-icon {
+            margin-right: 0.75rem;
+            width: 24px;
+            text-align: center;
+        }
+
+        /* Main Content Styles */
+        .main-content {
+            flex: 1;
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .header-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .control-panel-btn {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            font-weight: 600;
+            transition: var(--transition);
+        }
+
+        .control-panel-btn:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+
+        .control-panel-btn i {
+            margin-right: 0.5rem;
+        }
+
+        /* Dashboard Stats */
+        .dashboard-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            transition: var(--transition);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+            font-size: 1.5rem;
+        }
+
+        .icon-current {
+            background: rgba(52, 152, 219, 0.2);
+            color: var(--secondary);
+        }
+
+        .icon-average {
+            background: rgba(46, 204, 113, 0.2);
+            color: var(--accent);
+        }
+
+        .icon-cost {
+            background: rgba(231, 76, 60, 0.2);
+            color: var(--warning);
+        }
+
+        .stat-info h3 {
+            font-size: 1.8rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-info p {
+            color: var(--gray);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-change {
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .positive {
+            color: var(--accent);
+        }
+
+        .negative {
+            color: var(--warning);
+        }
+
+        /* Appliance Grid */
+        .appliance-section {
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+
+        .appliance-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .appliance-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+
+        .appliance-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .appliance-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .appliance-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+            font-size: 1.5rem;
+            background: rgba(52, 152, 219, 0.1);
+            color: var(--secondary);
+        }
+
+        .appliance-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .appliance-power {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+        }
+
+        .appliance-status {
+            display: inline-block;
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .status-on {
+            background: rgba(46, 204, 113, 0.2);
+            color: var(--accent);
+        }
+
+        .status-off {
+            background: rgba(189, 195, 199, 0.2);
+            color: var(--gray);
+        }
+
+        /* Chart Container */
+        .chart-container {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+        }
+
+        .chart-title {
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+
+        /* Control Panel */
+        .control-panel-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: var(--transition);
+        }
+
+        .control-panel-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .control-panel {
+            background: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transform: translateY(20px);
+            transition: var(--transition);
+        }
+
+        .control-panel-overlay.active .control-panel {
+            transform: translateY(0);
+        }
+
+        .panel-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--gray);
+            transition: var(--transition);
+        }
+
+        .close-btn:hover {
+            color: var(--warning);
+        }
+
+        .panel-content {
+            padding: 1.5rem;
+        }
+
+        .appliance-control {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .appliance-control:last-child {
+            border-bottom: none;
+        }
+
+        .control-info {
+            display: flex;
+            align-items: center;
+        }
+
+        .control-name {
+            font-weight: 600;
+            margin-left: 1rem;
+        }
+
+        /* Switch Styles */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 30px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--accent);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(30px);
+        }
+
+        /* Responsive Styles */
+        @media (max-width: 768px) {
+            .app-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                padding: 1rem;
+            }
+
+            .dashboard-stats {
+                grid-template-columns: 1fr;
+            }
+
+            .appliance-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Animation */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <div class="sidebar">
+            <div class="logo">
+                <i class="fas fa-bolt logo-icon"></i>
+                <div class="logo-text">Wattrix</div>
+            </div>
+            <div class="nav-item active">
+                <i class="fas fa-home nav-icon"></i>
+                <span>Dashboard</span>
+            </div>
+            <div class="nav-item">
+                <i class="fas fa-plug nav-icon"></i>
+                <span>Appliances</span>
+            </div>
+            <div class="nav-item">
+                <i class="fas fa-chart-line nav-icon"></i>
+                <span>Analytics</span>
+            </div>
+            <div class="nav-item">
+                <i class="fas fa-cog nav-icon"></i>
+                <span>Settings</span>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <h1 class="header-title">Power Monitoring Dashboard</h1>
+                <button class="control-panel-btn" id="controlPanelBtn">
+                    <i class="fas fa-sliders-h"></i>
+                    Control Panel
+                </button>
+            </div>
+
+            <!-- Dashboard Stats -->
+            <div class="dashboard-stats">
+                <div class="stat-card">
+                    <div class="stat-icon icon-current">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3 id="currentPower">0W</h3>
+                        <p>Current Power Usage</p>
+                        <span class="stat-change positive">+2.5% from average</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon icon-average">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3 id="averagePower">0W</h3>
+                        <p>Average Usage (24h)</p>
+                        <span class="stat-change positive">+1.2% from yesterday</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon icon-cost">
+                        <i class="fas fa-rupee-sign"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3 id="dailyCost">₹0</h3>
+                        <p>Today's Energy Cost</p>
+                        <span class="stat-change negative">-0.8% from yesterday</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Power Consumption Chart -->
+            <div class="chart-container">
+                <h2 class="chart-title">Power Consumption Trend</h2>
+                <canvas id="powerChart" height="100"></canvas>
+            </div>
+
+            <!-- Appliance Grid -->
+            <div class="appliance-section">
+                <h2 class="section-title">Appliances</h2>
+                <div class="appliance-grid" id="applianceGrid">
+                    <!-- Appliances will be dynamically added here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Control Panel Overlay -->
+    <div class="control-panel-overlay" id="controlPanelOverlay">
+        <div class="control-panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Appliance Control Panel</h2>
+                <button class="close-btn" id="closePanelBtn">&times;</button>
+            </div>
+            <div class="panel-content" id="applianceControls">
+                <!-- Appliance controls will be dynamically added here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Appliance data structure
+        const APPLIANCES = {
+            'washing-machine': {
+                name: 'Washing Machine',
+                power: 500, // watts
+                status: false,
+                icon: 'fas fa-soap',
+                category: 'Laundry'
+            },
+            'ac': {
+                name: 'Air Conditioner',
+                power: 1500,
+                status: false,
+                icon: 'fas fa-wind',
+                category: 'Cooling'
+            },
+            'fridge': {
+                name: 'Refrigerator',
+                power: 200,
+                status: true,
+                icon: 'fas fa-temperature-low',
+                category: 'Kitchen'
+            },
+            'geyser': {
+                name: 'Water Heater',
+                power: 3000,
+                status: false,
+                icon: 'fas fa-water',
+                category: 'Bathroom'
+            },
+            'tv': {
+                name: 'Television',
+                power: 120,
+                status: false,
+                icon: 'fas fa-tv',
+                category: 'Entertainment'
+            },
+            'computer': {
+                name: 'Computer',
+                power: 250,
+                status: false,
+                icon: 'fas fa-desktop',
+                category: 'Office'
+            }
+        };
+
+        // Power rate per kWh (Indian rupees)
+        const POWER_RATE = 8;
+
+        // Initialize the application
+        class WattrixApp {
+            constructor() {
+                this.appliances = {...APPLIANCES};
+                this.powerRate = POWER_RATE;
+                this.startTimes = {};
+                this.updateInterval = null;
+                this.powerChart = null;
+                
+                this.init();
+            }
+
+            init() {
+                this.renderApplianceGrid();
+                this.createControlPanel();
+                this.setupEventListeners();
+                this.initializeChart();
+                this.startRealTimeUpdates();
+            }
+
+            setupEventListeners() {
+                // Control panel toggle
+                document.getElementById('controlPanelBtn').addEventListener('click', () => {
+                    document.getElementById('controlPanelOverlay').classList.add('active');
+                });
+
+                document.getElementById('closePanelBtn').addEventListener('click', () => {
+                    document.getElementById('controlPanelOverlay').classList.remove('active');
+                });
+
+                // Close panel when clicking outside
+                document.getElementById('controlPanelOverlay').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('controlPanelOverlay')) {
+                        document.getElementById('controlPanelOverlay').classList.remove('active');
+                    }
+                });
+            }
+
+            renderApplianceGrid() {
+                const grid = document.getElementById('applianceGrid');
+                grid.innerHTML = '';
+
+                for (const [id, appliance] of Object.entries(this.appliances)) {
+                    const power = appliance.status ? appliance.power : 0;
+                    const statusClass = appliance.status ? 'status-on' : 'status-off';
+                    const statusText = appliance.status ? 'ON' : 'OFF';
+
+                    const card = document.createElement('div');
+                    card.className = 'appliance-card';
+                    card.innerHTML = `
+                        <div class="appliance-header">
+                            <div class="appliance-icon">
+                                <i class="${appliance.icon}"></i>
+                            </div>
+                            <div class="appliance-name">${appliance.name}</div>
+                        </div>
+                        <div class="appliance-power">${power}W</div>
+                        <div class="appliance-status ${statusClass}">${statusText}</div>
+                    `;
+
+                    grid.appendChild(card);
+                }
+            }
+
+            createControlPanel() {
+                const controlsContainer = document.getElementById('applianceControls');
+                controlsContainer.innerHTML = '';
+
+                for (const [id, appliance] of Object.entries(this.appliances)) {
+                    const control = document.createElement('div');
+                    control.className = 'appliance-control';
+                    control.innerHTML = `
+                        <div class="control-info">
+                            <i class="${appliance.icon}"></i>
+                            <span class="control-name">${appliance.name}</span>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" ${appliance.status ? 'checked' : ''} data-id="${id}">
+                            <span class="slider"></span>
+                        </label>
+                    `;
+
+                    const checkbox = control.querySelector('input[type="checkbox"]');
+                    checkbox.addEventListener('change', (e) => {
+                        this.toggleAppliance(id, e.target.checked);
+                    });
+
+                    controlsContainer.appendChild(control);
+                }
+            }
+
+            toggleAppliance(id, status) {
+                this.appliances[id].status = status;
+                
+                // Record start time if appliance is turned on
+                if (status) {
+                    this.startTimes[id] = Date.now();
+                } else if (this.startTimes[id]) {
+                    // Calculate energy consumption if appliance is turned off
+                    const duration = (Date.now() - this.startTimes[id]) / 60000; // minutes
+                    const energy = (this.appliances[id].power * duration) / 60; // watt-hours
+                    console.log(`${this.appliances[id].name} consumed ${energy.toFixed(2)}Wh`);
+                    delete this.startTimes[id];
+                }
+
+                this.updateDashboard();
+                this.renderApplianceGrid();
+            }
+
+            updateDashboard() {
+                const totalPower = this.calculateTotalPower();
+                const averagePower = this.calculateAveragePower();
+                const dailyCost = this.calculateDailyCost();
+
+                document.getElementById('currentPower').textContent = `${totalPower}W`;
+                document.getElementById('averagePower').textContent = `${averagePower}W`;
+                document.getElementById('dailyCost').textContent = `₹${dailyCost}`;
+
+                this.updateChart(totalPower);
+            }
+
+            calculateTotalPower() {
+                let total = 0;
+                for (const appliance of Object.values(this.appliances)) {
+                    if (appliance.status) {
+                        total += appliance.power;
+                    }
+                }
+                return total;
+            }
+
+            calculateAveragePower() {
+                // In a real app, this would be calculated from historical data
+                return Math.round(this.calculateTotalPower() * 0.85);
+            }
+
+            calculateDailyCost() {
+                // Estimate daily cost based on current usage
+                const totalPower = this.calculateTotalPower();
+                const dailyUsage = (totalPower * 24) / 1000; // kWh
+                return Math.round(dailyUsage * this.powerRate);
+            }
+
+            initializeChart() {
+                const ctx = document.getElementById('powerChart').getContext('2d');
+                this.powerChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: Array(24).fill().map((_, i) => `${i}:00`),
+                        datasets: [{
+                            label: 'Power Consumption (W)',
+                            data: Array(24).fill(0),
+                            borderColor: '#3498db',
+                            backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    drawBorder: false
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    display: false
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            updateChart(currentPower) {
+                if (this.powerChart) {
+                    // Simulate realistic data fluctuations
+                    const newData = this.powerChart.data.datasets[0].data.map((value, index) => {
+                        if (index === new Date().getHours()) {
+                            return currentPower * (0.9 + Math.random() * 0.2);
+                        }
+                        return value > 0 ? value * (0.97 + Math.random() * 0.06) : 0;
+                    });
+                    
+                    this.powerChart.data.datasets[0].data = newData;
+                    this.powerChart.update();
+                }
+            }
+
+            startRealTimeUpdates() {
+                // Simulate real-time updates
+                this.updateInterval = setInterval(() => {
+                    this.updateDashboard();
+                }, 3000);
+            }
+        }
+
+        // Initialize the application when the DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            const app = new WattrixApp();
+            
+            // Make app globally available for demonstration purposes
+            window.wattrixApp = app;
+        });
+    </script>
+</body>
+</html>
