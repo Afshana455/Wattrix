@@ -8,9 +8,9 @@ const connectDB = async () => {
       useUnifiedTopology: true,
     });
 
-    console.log(`✅ MongoDB connected successfully: ${conn.connection.host}`);
+    console.log(` MongoDB connected successfully: ${conn.connection.host}`);
   } catch (error) {
-    console.error("❌ MongoDB connection failed:", error.message);
+    console.error(" MongoDB created failed:", error.message);
     process.exit(1); // stop the server if DB fails
   }
 };
