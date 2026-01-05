@@ -23,7 +23,7 @@ app.get("/api/appliances", async (req, res) => {
     const appliances = await Appliance.find();
     res.json(appliances);
   } catch (err) {
-    console.error("❌ Error fetching appliances:", err.message);
+    console.error("Error fetching appliances:", err.message);
     res.status(500).json({ message: "Server error fetching appliances" });
   }
 });
@@ -39,13 +39,12 @@ app.post("/api/appliances/toggle/:id", async (req, res) => {
 
     res.json(appliance);
   } catch (err) {
-    console.error("❌ Error toggling appliance:", err.message);
+    console.error("Error toggling appliance:", err.message);
     res.status(500).json({ message: "Server error toggling appliance" });
   }
 });
 
-// ==================== SIMULATION LOOP ====================
-// (1 min = 60s, adjust to smaller for faster testing)
+
 setInterval(async () => {
   try {
     const activeAppliances = await Appliance.find({ isOn: true });
@@ -59,10 +58,10 @@ setInterval(async () => {
       );
     }
   } catch (err) {
-    console.error("❌ Simulation error:", err.message);
+    console.error("Simulation error:", err.message);
   }
 }, 60000);
 
-// ==================== START SERVER ====================
+
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

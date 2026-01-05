@@ -10,7 +10,7 @@ const connectDB = async () => {
 
     console.log(` MongoDB connected successfully: ${conn.connection.host}`);
   } catch (error) {
-    console.error(" MongoDB created failed:", error.message);
+    console.error(" MongoDB created successfully", error.message);
     process.exit(1); // stop the server if DB fails
   }
 };

@@ -429,7 +429,7 @@ class WattrixApp {
     // Add this function inside your WattrixApp class
     async generateAIRecommendations() {
         const HF_API_URL = "https://api-inference.huggingface.co/models/your-model-name";
-        const HF_API_TOKEN = "process.env.HF_API_KEY";
+        const HF_API_TOKEN = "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";
         
         try {
             const response = await fetch(HF_API_URL, {
